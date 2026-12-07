@@ -15,6 +15,7 @@ Open `http://localhost:8000`. There is no build step or package installation.
 ## Edit or deploy
 
 - `index.html` contains all portfolio content and metadata.
+- `writing/ai-accountability/index.html` is the essay page linked from the Writing section. To add another essay, copy that folder, replace the content, and add an entry to the Writing section in `index.html`.
 - `assets/css/style.css` controls the layout, responsive navigation, and motion preferences.
 - `assets/js/main.js` provides the mobile menu and active-section navigation. Content, image links, and navigation remain available without JavaScript.
 - `assets/img/` contains the retained project photography, headshot, company logos, and skill icons. `assets/img/illustrations/folded-lines.svg` is the small decorative margin illustration.
