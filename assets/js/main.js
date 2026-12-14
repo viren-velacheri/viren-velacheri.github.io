@@ -6,7 +6,7 @@ const header = document.querySelector('.site-header');
 const toggle = document.querySelector('.menu-toggle');
 const nav = document.querySelector('.primary-nav');
 const navLinks = [...document.querySelectorAll('a[data-section-link]')];
-const mobile = window.matchMedia('(max-width: 700px)');
+const mobile = window.matchMedia('(max-width: 1000px)');
 
 function setMenu(open) {
   toggle.setAttribute('aria-expanded', String(open));
