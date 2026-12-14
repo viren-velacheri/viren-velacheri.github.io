@@ -25,8 +25,11 @@
   <link rel="apple-touch-icon" href="../../assets/img/favicon/apple-icon-180x180.png">
   <link rel="preload" href="../../assets/fonts/newsreader-light.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../../assets/fonts/dm-sans-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="../../assets/js/theme.js"></script>
   <link rel="stylesheet" href="../../assets/css/style.css">
+  <link rel="stylesheet" href="../../assets/css/interactive.css">
   <script src="../../assets/js/main.js" defer></script>
+  <script src="../../assets/js/motion.js" defer></script>
   <!-- Google Tag Manager -->
   <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
   new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
@@ -47,15 +50,15 @@
 <body>
  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PGZH8HT" height="0" width="0" style="display:none;visibility:hidden" title="Google Tag Manager"></iframe></noscript>
  <a class="skip-link" href="#main-content">Skip to content</a>
- <header class="site-header"><div class="header-inner"><a class="wordmark" href="../../">Viren Velacheri</a><button class="menu-toggle" type="button" aria-controls="primary-nav" aria-expanded="false" aria-label="Open navigation"><span></span><span></span></button><nav class="primary-nav" id="primary-nav" aria-label="Main navigation"><a href="../../#about">About</a><a href="../../#research">Research</a><a href="../../#writing" aria-current="page">Writing</a><a href="../../#projects">Work</a><a href="../../#experience">Experience</a><a href="../../#contact">Contact</a><a href="../../assets/resume/Viren_Velacheri_Resume.pdf" class="nav-resume" target="_blank" rel="noopener noreferrer">Resume <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a></nav></div></header>
+ <header class="site-header"><div class="header-inner"><a class="wordmark" href="../../">Viren Velacheri</a><nav class="primary-nav" id="primary-nav" aria-label="Main navigation"><a href="../../#about">About</a><a href="../../#research">Research</a><a href="../../#writing" aria-current="page">Writing</a><a href="../../#projects">Work</a><a href="../../#experience">Experience</a><a href="../../#contact">Contact</a><a href="../../assets/resume/Viren_Velacheri_Resume.pdf" class="nav-resume" target="_blank" rel="noopener noreferrer">Resume <span class="sr-only"> (opens in a new tab)</span></a></nav><div class="site-tools"><a class="terminal-launch" data-terminal-launch href="../../#terminal"><span aria-hidden="true">&gt;_</span><span class="tool-label">Terminal</span></a><label class="theme-control" data-theme-control hidden><span class="sr-only">Color theme</span><select data-theme-select aria-label="Color theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><button class="menu-toggle" type="button" aria-controls="primary-nav" aria-expanded="false" aria-label="Open navigation"><span></span><span></span></button></div></div></header>
  <main id="main-content" class="page-width">
   <section id="intro" class="masthead essay-masthead" aria-labelledby="essay-title">
    <div class="masthead-side"><span class="small-label">Essay · AI governance</span></div>
-   <div class="masthead-copy"><h1 id="essay-title">Who Is Accountable When AI Fails?</h1><p class="masthead-description">The case for one international standard.</p><p class="masthead-topics">Viren Velacheri · December 2026 · 7 minute read</p><div class="masthead-links"><a href="../../#writing"><span aria-hidden="true">←</span> All writing</a></div></div>
-   <img class="margin-art" src="../../assets/img/illustrations/folded-lines.svg" alt="" width="320" height="540" aria-hidden="true">
+   <div class="masthead-copy"><h1 id="essay-title">Who Is Accountable When AI Fails?</h1><p class="masthead-description">The case for one international standard.</p><p class="masthead-topics">Viren Velacheri · December 2026 · 7 minute read</p><div class="masthead-links"><a href="../../#writing"> All writing</a></div></div>
+   <div class="hero-visual" data-hero-visual><img class="hero-static-art" src="../../assets/img/illustrations/folded-lines.svg" alt="" width="320" height="540" aria-hidden="true"><canvas class="hero-canvas" aria-hidden="true"></canvas><button class="motion-toggle" type="button" hidden aria-pressed="false">Pause animation</button></div>
   </section>
   <div class="reading-layout">
-   <aside class="page-index"><nav aria-label="On this page"><p class="small-label">On this page</p><div class="index-links"><a href="#problem" data-section-link>One product, many hands</a><a href="#strengths" data-section-link>What the EU AI Act gets right</a><a href="#gaps" data-section-link>Where it falls short</a><a href="#proposal" data-section-link>The proposal</a><a href="#path" data-section-link>How to get there</a><a href="#objections" data-section-link>Objections</a><a href="#conclusion" data-section-link>Conclusion</a><a href="#sources" data-section-link>Sources</a></div><a class="index-top" href="#intro">Back to top <span aria-hidden="true">↑</span></a></nav></aside>
+   <aside class="page-index"><nav aria-label="On this page"><p class="small-label">On this page</p><div class="index-links"><a href="#problem" data-section-link>One product, many hands</a><a href="#strengths" data-section-link>What the EU AI Act gets right</a><a href="#gaps" data-section-link>Where it falls short</a><a href="#proposal" data-section-link>The proposal</a><a href="#path" data-section-link>How to get there</a><a href="#objections" data-section-link>Objections</a><a href="#conclusion" data-section-link>Conclusion</a><a href="#sources" data-section-link>Sources</a></div><a class="index-top" href="#intro">Back to top </a></nav></aside>
    <article class="reading-column essay">
 
     <section class="article-section essay-lede" aria-label="Summary">
@@ -164,12 +167,12 @@
       <li><a href="https://voelkerrechtsblog.org/should-ai-be-organized/" target="_blank" rel="noopener noreferrer">Völkerrechtsblog, Should AI be organized?</a></li>
       <li><a href="https://law-ai.org/international-ai-institutions/" target="_blank" rel="noopener noreferrer">Institute for Law &amp; AI, International AI Institutions</a></li>
      </ul>
-     <p class="essay-return"><a href="../../#writing"><span aria-hidden="true">←</span> All writing</a></p>
+     <p class="essay-return"><a href="../../#writing"> All writing</a></p>
     </section>
 
    </article>
   </div>
  </main>
- <footer class="site-footer"><div class="footer-inner"><a class="footer-name" href="../../">Viren Velacheri</a><p>Machine learning, research, and a little curiosity.</p><a href="#intro">Back to top <span aria-hidden="true">↑</span></a></div></footer>
+ <footer class="site-footer"><div class="footer-inner"><a class="footer-name" href="../../">Viren Velacheri</a><p>Machine learning, research, and a little curiosity.</p><a href="#intro">Back to top </a></div></footer>
 </body>
 </html>
