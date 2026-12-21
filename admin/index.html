@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta name="robots" content="noindex, nofollow">
+ <meta name="theme-color" content="#faf8f3">
+ <title>Portfolio editor | Viren Velacheri</title>
+ <script src="../assets/js/theme.js"></script>
+ <script src="../assets/js/backend.js"></script>
+ <link rel="stylesheet" href="../assets/css/style.css">
+ <link rel="stylesheet" href="../assets/css/interactive.css">
+ <link rel="stylesheet" href="../assets/css/microsoft.css">
+ <link rel="stylesheet" href="../assets/css/editor.css">
+ <script src="../assets/js/editor.js" defer></script>
+</head>
+<body class="editor-page">
+ <a class="skip-link" href="#editor-main">Skip to editor</a>
+ <header class="editor-header">
+  <a class="editor-wordmark" href="/">Viren Velacheri</a>
+  <div class="editor-header-tools">
+   <a href="/">View portfolio</a>
+   <label class="theme-control" data-theme-control hidden><span class="sr-only">Color theme</span><select data-theme-select aria-label="Color theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+   <a data-editor-signout href="/signout-with-chatgpt?return_to=%2Fadmin%2F" target="_top" hidden>Sign out</a>
+  </div>
+ </header>
+ <main class="editor-main" id="editor-main">
+  <div class="editor-intro"><p class="editor-kicker">Portfolio editor</p><h1>A place for your next idea.</h1><p>Publish a note, revise a draft, or read messages from your website.</p></div>
+  <p id="editor-access" class="editor-status" role="status" aria-live="polite">Checking your access…</p>
+  <div class="editor-gate" data-editor-gate hidden><p>This area is reserved for the portfolio owner.</p><a class="editor-button" data-editor-signin href="/signin-with-chatgpt?return_to=%2Fadmin%2F" target="_top">Sign in with ChatGPT</a></div>
+  <noscript><p class="editor-notice">The editor needs JavaScript to check your access and save changes. The portfolio remains available through the link above.</p></noscript>
+  <div data-editor-workspace hidden>
+   <section class="editor-section" aria-labelledby="editor-writing-title">
+    <div class="editor-section-heading"><div><p class="editor-kicker">Writing</p><h2 id="editor-writing-title">Draft it. Make it yours.</h2></div><button class="editor-button editor-button-secondary" type="button" data-new-note>New note</button></div>
+    <div class="editor-writing-layout">
+     <aside class="editor-note-collection" aria-label="Your notes"><p class="editor-list-label">Your notes</p><p data-post-list-status class="editor-muted" role="status">Loading notes…</p><ul class="editor-note-list" data-post-list></ul></aside>
+     <div class="editor-compose">
+      <form data-note-form>
+       <fieldset data-note-fields>
+        <legend class="sr-only">Note content</legend>
+        <label>Title<input type="text" name="title" maxlength="120" required autocomplete="off"></label>
+        <label>URL name<input type="text" name="slug" maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="note-slug-hint"><span class="editor-field-hint" id="note-slug-hint">Use lowercase words separated by hyphens.</span></label>
+        <label>Short introduction<textarea name="excerpt" maxlength="300" rows="3" aria-describedby="note-excerpt-hint"></textarea><span class="editor-field-hint" id="note-excerpt-hint">An optional introduction for the portfolio’s writing section.</span></label>
+        <label>Your note<textarea name="body" maxlength="30000" rows="15" required aria-describedby="note-body-hint"></textarea><span class="editor-field-hint" id="note-body-hint">Write in plain text. Separate paragraphs with a blank line.</span></label>
+        <div class="editor-save-actions"><button class="editor-button editor-button-secondary" type="submit" data-save-status="draft">Save as draft</button><button class="editor-button" type="submit" data-save-status="published">Publish note</button></div>
+       </fieldset>
+      </form>
+      <p class="editor-status" data-note-status role="status" aria-live="polite"></p>
+      <a class="editor-view-note" data-view-note hidden>View published note</a>
+      <details class="editor-preview"><summary>Preview your note</summary><div class="editor-preview-content"><h3 data-preview-title>Untitled note</h3><p data-preview-excerpt></p><div data-preview-body></div></div></details>
+     </div>
+    </div>
+   </section>
+   <section class="editor-section editor-inbox" aria-labelledby="editor-inbox-title">
+    <div class="editor-section-heading"><div><p class="editor-kicker">Inbox</p><h2 id="editor-inbox-title">Conversations start here.</h2></div><button class="editor-button editor-button-secondary" type="button" data-refresh-inbox>Refresh messages</button></div>
+    <p class="editor-status" data-inbox-status role="status" aria-live="polite">Loading messages…</p><div class="editor-messages" data-message-list></div>
+   </section>
+  </div>
+ </main>
+</body>
+</html>

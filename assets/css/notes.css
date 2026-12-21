@@ -1,0 +1,35 @@
+.home-page .published-notes { margin-top: 3.5rem; padding-top: 2.5rem; border-top: 1px solid var(--rule); }
+.home-page .published-notes-heading { margin-bottom: 2rem; color: var(--muted); font: 400 .875rem/1.5 var(--sans); }
+.home-page .published-note-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem 4rem; }
+.home-page .published-note-list .published-note { margin: 0; min-width: 0; padding: 0; border: 0; }
+.home-page .published-note h3 { margin-top: .75rem; font: 300 1.875rem/1.15 var(--serif); letter-spacing: -.025em; overflow-wrap: anywhere; }
+.home-page .published-note h3 a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
+.home-page .published-note .published-note-excerpt { margin-top: 1rem; color: var(--secondary); font: 400 1.0625rem/1.65 var(--sans); overflow-wrap: anywhere; }
+.home-page .published-note .project-links { margin-top: 1.25rem; }
+.note-page main.page-width { max-width: 1040px; }
+.note-page .masthead { display: block; padding-block: 3rem; }
+.note-page .masthead-side { padding: 0; margin-bottom: 1.5rem; }
+.note-page .masthead-side .small-label { font-size: .875rem; }
+.note-page .essay-masthead h1 { max-width: 52rem; overflow-wrap: anywhere; }
+.note-page .masthead-description { max-width: 44rem; overflow-wrap: anywhere; }
+.note-page .article-section { padding-block: 3rem; margin: 0; border-bottom: 0; }
+.note-page .prose { max-width: 46rem; margin-inline: auto; font: 300 1.25rem/1.7 var(--serif); overflow-wrap: anywhere; }
+.note-page .prose p { white-space: pre-line; }
+.note-page .prose p + p { margin-top: 1.5rem; }
+.note-page .prose p:last-child { font: 400 .875rem/1.6 var(--sans); margin-block: 2.75rem 1rem; }
+.note-page .site-tools > a { min-height: 44px; display: inline-flex; align-items: center; }
+@media (max-width: 700px) {
+ .home-page .published-notes { margin-top: 2.75rem; padding-top: 2rem; }
+ .home-page .published-note-list { grid-template-columns: minmax(0, 1fr); gap: 2.25rem; }
+ .home-page .published-note h3 { font-size: 1.75rem; }
+ .note-page .masthead { padding-block: 2rem; }
+ .note-page .article-section { padding-block: 2rem; }
+ .note-page .prose { font-size: 1.1875rem; }
+}
+@media (max-width: 400px) {
+ .note-page .header-inner { gap: 6px; }
+ .note-page .wordmark { font-size: 17px; }
+ .note-page .site-tools { gap: 6px; }
+ .note-page .site-tools > a { font-size: 12px; }
+ .note-page .theme-control select { width: 74px; }
+}
