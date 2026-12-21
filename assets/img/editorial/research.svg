@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" fill="none" role="img" aria-labelledby="research-title research-desc">
+  <title id="research-title">Original abstract editorial illustration for research</title>
+  <desc id="research-desc">Soft blue-gray and amber ribbons overlap in a flowing field of light. An original decorative illustration suggesting layers of representation, not a depiction of research results.</desc>
+  <defs>
+    <linearGradient id="research-paper" x1="90" y1="30" x2="1110" y2="790" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#e8e7e0"/>
+      <stop offset=".53" stop-color="#faf8f3"/>
+      <stop offset="1" stop-color="#e6d7b0"/>
+    </linearGradient>
+    <linearGradient id="research-blue" x1="90" y1="470" x2="470" y2="460" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#a5b2b8"/>
+      <stop offset=".48" stop-color="#6f8797"/>
+      <stop offset=".84" stop-color="#b8c1c1"/>
+      <stop offset="1" stop-color="#e8e7e0"/>
+    </linearGradient>
+    <linearGradient id="research-mist" x1="365" y1="260" x2="720" y2="390" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#e8e7e0"/>
+      <stop offset=".35" stop-color="#aab8bf"/>
+      <stop offset=".67" stop-color="#6f8797"/>
+      <stop offset="1" stop-color="#cad0cb"/>
+    </linearGradient>
+    <linearGradient id="research-warm" x1="560" y1="370" x2="930" y2="430" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#e6d7b0"/>
+      <stop offset=".4" stop-color="#d8b784"/>
+      <stop offset=".78" stop-color="#b8a286"/>
+      <stop offset="1" stop-color="#e8e7e0"/>
+    </linearGradient>
+    <linearGradient id="research-distant" x1="830" y1="300" x2="1140" y2="480" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#b2bec3"/>
+      <stop offset=".54" stop-color="#7e94a1"/>
+      <stop offset="1" stop-color="#d5d6cb"/>
+    </linearGradient>
+    <radialGradient id="research-light" cx="0" cy="0" r="1" gradientTransform="translate(1040 70) rotate(133) scale(830 540)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#faf8f3" stop-opacity=".9"/>
+      <stop offset=".54" stop-color="#e6d7b0" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#faf8f3" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="research-soft" x="-3%" y="-3%" width="106%" height="106%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="2.6"/>
+    </filter>
+    <filter id="research-grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".62" numOctaves="1" seed="24" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <clipPath id="research-crop"><path fill="#fff" d="M0 0h1200v800H0z"/></clipPath>
+  </defs>
+  <g clip-path="url(#research-crop)">
+    <path fill="url(#research-paper)" d="M0 0h1200v800H0z"/>
+    <g filter="url(#research-soft)">
+      <path d="M-70 875C24 677 131 624 135 435C139 249 220 177 267-80H494C416 170 339 252 355 443C370 634 248 700 237 875Z" fill="url(#research-blue)"/>
+      <path d="M236 875C381 715 402 587 368 421C334 250 425 154 509-80H711C631 156 553 250 582 426C613 613 529 716 487 875Z" fill="url(#research-mist)"/>
+      <path d="M486 875C618 711 673 618 631 440C586 251 662 169 758-80H960C887 173 809 285 853 456C902 646 805 749 742 875Z" fill="url(#research-warm)"/>
+      <path d="M788 875C921 728 950 637 916 480C875 288 1000 155 1026-80H1239C1172 181 1086 298 1121 480C1161 688 1044 801 1033 875Z" fill="url(#research-distant)"/>
+    </g>
+    <g stroke="#faf8f3" stroke-width="2" opacity=".22">
+      <path d="M208 800C324 624 290 552 282 426C271 248 351 148 389 0"/>
+      <path d="M454 800C551 614 514 542 499 418C478 259 569 143 603 0"/>
+      <path d="M711 800C836 645 780 550 759 431C729 263 830 151 854 0"/>
+    </g>
+    <path fill="url(#research-light)" d="M0 0h1200v800H0z"/>
+    <path fill="#6f8797" filter="url(#research-grain)" opacity=".065" d="M0 0h1200v800H0z" style="mix-blend-mode:multiply"/>
+  </g>
+</svg>

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" fill="none" role="img" aria-labelledby="writing-title writing-desc">
+  <title id="writing-title">Original abstract editorial illustration for writing</title>
+  <desc id="writing-desc">Four softly shaded blue-gray and amber rings overlap across a warm paper field. An original decorative illustration suggesting connected responsibilities, not an institutional mark or a diagram of results.</desc>
+  <defs>
+    <linearGradient id="writing-paper" x1="70" y1="60" x2="1130" y2="790" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#e8e7e0"/>
+      <stop offset=".5" stop-color="#faf8f3"/>
+      <stop offset="1" stop-color="#e6d7b0"/>
+    </linearGradient>
+    <linearGradient id="writing-blue" x1="127" y1="266" x2="450" y2="610" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#bac6cb"/>
+      <stop offset=".31" stop-color="#6f8797"/>
+      <stop offset=".68" stop-color="#8ca0ab"/>
+      <stop offset="1" stop-color="#cbd0cb"/>
+    </linearGradient>
+    <linearGradient id="writing-amber" x1="330" y1="222" x2="658" y2="650" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#e6d7b0"/>
+      <stop offset=".37" stop-color="#d8b784"/>
+      <stop offset=".72" stop-color="#bca48a"/>
+      <stop offset="1" stop-color="#e8e0ca"/>
+    </linearGradient>
+    <linearGradient id="writing-slate" x1="570" y1="210" x2="835" y2="670" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#d0d4cf"/>
+      <stop offset=".36" stop-color="#8ea1ac"/>
+      <stop offset=".74" stop-color="#6f8797"/>
+      <stop offset="1" stop-color="#b4c0c2"/>
+    </linearGradient>
+    <linearGradient id="writing-gold" x1="790" y1="225" x2="1085" y2="600" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#e8e1cd"/>
+      <stop offset=".4" stop-color="#d8b784"/>
+      <stop offset=".83" stop-color="#e6d7b0"/>
+      <stop offset="1" stop-color="#faf8f3"/>
+    </linearGradient>
+    <radialGradient id="writing-glow" cx="0" cy="0" r="1" gradientTransform="translate(1040 20) rotate(142) scale(760 630)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#faf8f3" stop-opacity=".82"/>
+      <stop offset="1" stop-color="#faf8f3" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="writing-shadow" cx="0" cy="0" r="1" gradientTransform="translate(593 624) scale(505 123)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6f8797" stop-opacity=".17"/>
+      <stop offset="1" stop-color="#6f8797" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="writing-soft" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="2.8"/>
+    </filter>
+    <filter id="writing-grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".64" numOctaves="1" seed="41" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <clipPath id="writing-crop"><path fill="#fff" d="M0 0h1200v800H0z"/></clipPath>
+  </defs>
+  <g clip-path="url(#writing-crop)">
+    <path fill="url(#writing-paper)" d="M0 0h1200v800H0z"/>
+    <ellipse cx="593" cy="624" rx="505" ry="123" fill="url(#writing-shadow)"/>
+    <g stroke-width="86" filter="url(#writing-soft)">
+      <ellipse cx="276" cy="418" rx="122" ry="204" transform="rotate(-29 276 418)" stroke="url(#writing-blue)"/>
+      <ellipse cx="486" cy="401" rx="122" ry="204" transform="rotate(22 486 401)" stroke="url(#writing-amber)"/>
+      <ellipse cx="703" cy="420" rx="122" ry="204" transform="rotate(-24 703 420)" stroke="url(#writing-slate)"/>
+      <ellipse cx="924" cy="397" rx="122" ry="204" transform="rotate(28 924 397)" stroke="url(#writing-gold)"/>
+    </g>
+    <path fill="url(#writing-glow)" d="M0 0h1200v800H0z"/>
+    <path fill="#6f8797" filter="url(#writing-grain)" opacity=".06" d="M0 0h1200v800H0z" style="mix-blend-mode:multiply"/>
+  </g>
+</svg>
