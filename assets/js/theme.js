@@ -17,7 +17,7 @@
     root.dataset.themePreference = preference;
     root.style.colorScheme = theme;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = theme === 'dark' ? '#151918' : '#fbfaf4';
+    if (meta) meta.content = theme === 'dark' ? '#151c21' : '#faf8f3';
     document.querySelectorAll('[data-theme-select]').forEach((select) => {
       select.value = preference;
     });

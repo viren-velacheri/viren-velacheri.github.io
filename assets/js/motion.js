@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  // Original folded-plane artwork, drawn locally without fetching any assets.
+  // Original atmospheric light field and folded-plane artwork, drawn locally without fetching assets.
   if (window.PortfolioMotion?.destroy) window.PortfolioMotion.destroy();
 
   const storageKey = 'viren-motion';
@@ -49,7 +49,10 @@
     instance.palette = {
       line: style.getPropertyValue('--art-line').trim() || '#bda79d',
       ink: style.getPropertyValue('--art-ink').trim() || '#987567',
-      accent: style.getPropertyValue('--art-accent').trim() || '#c77959'
+      accent: style.getPropertyValue('--art-accent').trim() || '#c77959',
+      base: style.getPropertyValue('--atmosphere-base').trim() || '#667d8b',
+      warm: style.getPropertyValue('--atmosphere-warm').trim() || '#b48d62',
+      light: style.getPropertyValue('--atmosphere-light').trim() || '#dfc994'
     };
   }
 
@@ -73,7 +76,7 @@
     return [first[0] + (second[0] - first[0]) * fraction, first[1] + (second[1] - first[1]) * fraction];
   }
 
-  function paint(instance, time, animated) {
+  function paintFolded(instance, time, animated) {
     if (!instance.width || !instance.height) return false;
     const { context, width, height, palette } = instance;
     const compact = width / height > 1.05;
@@ -146,8 +149,67 @@
     return true;
   }
 
+  // Each wash is a broad elliptical falloff, layered into an original diagonal light field.
+  // Gradients remain deliberately soft at the capped canvas resolution; there is no pixel loop.
+  function wash(context, x, y, radiusX, radiusY, angle, color, opacity) {
+    context.save();
+    context.translate(x, y);
+    context.rotate(angle);
+    context.scale(radiusX, radiusY);
+    const gradient = context.createRadialGradient(0, 0, 0, 0, 0, 1);
+    gradient.addColorStop(0, color);
+    gradient.addColorStop(.32, color);
+    gradient.addColorStop(1, 'transparent');
+    context.globalAlpha = opacity;
+    context.fillStyle = gradient;
+    context.fillRect(-1, -1, 2, 2);
+    context.restore();
+  }
+
+  function paintAtmosphere(instance, time, animated) {
+    const { context, width, height, palette } = instance;
+    if (!width || !height) return false;
+    const t = animated ? time : 0;
+    if (animated) {
+      instance.pointer.x += (instance.aim.x - instance.pointer.x) * .035;
+      instance.pointer.y += (instance.aim.y - instance.pointer.y) * .035;
+    } else {
+      instance.pointer.x = instance.pointer.y = 0;
+    }
+    const dx = instance.pointer.x * 12;
+    const dy = instance.pointer.y * 9;
+    const drift = Math.sin(t * .075);
+    const swell = Math.cos(t * .061);
+    const angle = .43 + Math.sin(t * .047) * .025;
+
+    context.globalAlpha = 1;
+    context.globalCompositeOperation = 'source-over';
+    context.fillStyle = palette.base;
+    context.fillRect(0, 0, width, height);
+    // Separate slow phases keep the bands from looking like a rigid moving background.
+    wash(context, width * (.2 + drift * .028) + dx,
+      height * (.61 + swell * .022) + dy,
+      width * 1.02, height * (.27 + drift * .013), angle, palette.warm, .83);
+    wash(context, width * (-.055 + swell * .018) - dx * .6,
+      height * (.46 + drift * .035) + dy * .7,
+      width * .44, height * .56, angle - .08, palette.light, .47);
+    wash(context, width * (.97 + Math.sin(t * .057) * .03) + dx * .45,
+      height * (-.08 + Math.cos(t * .071) * .024) - dy,
+      width * .67, height * .44, angle + .13, palette.warm, .72);
+    wash(context, width * (.89 + Math.cos(t * .049) * .032) - dx * .3,
+      height * (.95 + Math.sin(t * .064) * .024) + dy * .5,
+      width * .62, height * .36, angle - .06, palette.light, .39);
+    // A cool broad opening gives white hero type a steady visual anchor.
+    wash(context, width * (.55 + Math.sin(t * .043) * .018) + dx * .2,
+      height * (.3 + Math.cos(t * .052) * .018) - dy * .3,
+      width * .75, height * .39, angle, palette.base, .44);
+    context.globalAlpha = 1;
+    return true;
+  }
+
   function render(instance, time = 0, animated = false) {
     try {
+      const paint = instance.atmosphere ? paintAtmosphere : paintFolded;
       if (!paint(instance, time, animated)) return;
       if (!instance.ready) {
         instance.ready = true;
@@ -199,7 +261,9 @@
     instance.width = Math.max(0, rect.width);
     instance.height = Math.max(0, rect.height);
     if (!instance.width || !instance.height) { instance.visible = false; return; }
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const ratio = instance.atmosphere
+      ? Math.min(window.devicePixelRatio || 1, 1, 1100 / instance.width, 800 / instance.height)
+      : Math.min(window.devicePixelRatio || 1, 2);
     instance.canvas.width = Math.round(instance.width * ratio);
     instance.canvas.height = Math.round(instance.height * ratio);
     instance.context.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -229,7 +293,8 @@
     let context;
     try { context = canvas?.getContext('2d'); } catch (_) { return; }
     if (!context) return;
-    const instance = { host, canvas, context, button: host.querySelector('.motion-toggle'),
+    const instance = { host, canvas, context, atmosphere: host.dataset.heroVisual === 'atmosphere',
+      button: host.querySelector('.motion-toggle'),
       ready: false, visible: false, width: 0, height: 0, pointer: { x: 0, y: 0 }, aim: { x: 0, y: 0 } };
     instances.push(instance);
     readPalette(instance);
