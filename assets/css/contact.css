@@ -1,0 +1,101 @@
+/* The website inbox sits alongside the existing direct email options. */
+.home-page .contact-form {
+  width: 100%;
+  max-width: 45rem;
+  margin: 2.75rem auto 0;
+  padding: 2rem;
+  border: 1px solid var(--rule);
+  border-radius: 1rem;
+  text-align: left;
+  background: var(--surface);
+}
+.home-page .contact-form-intro {
+  margin: 0 0 1.75rem;
+  color: var(--secondary);
+  font: 400 1rem/1.65 var(--sans);
+}
+.home-page .contact-form fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.home-page .contact-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+.home-page .contact-field {
+  display: block;
+  min-width: 0;
+  margin-bottom: 1.25rem;
+  color: var(--ink);
+  font: 400 .875rem/1.5 var(--sans);
+}
+.home-page .contact-field > span {
+  display: block;
+  margin-bottom: .5rem;
+}
+.home-page .contact-field .field-optional { color: var(--muted); }
+.home-page .contact-field :is(input, textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+  padding: .75rem .875rem;
+  border: 1px solid var(--link-rule);
+  border-radius: .625rem;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1rem/1.5 var(--sans);
+}
+.home-page .contact-field textarea { min-height: 10rem; resize: vertical; }
+.home-page .contact-field :is(input, textarea):focus-visible,
+.home-page .contact-form-submit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.home-page .contact-form-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: .75rem 1.5rem;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 400 .875rem/1.5 var(--sans);
+  cursor: pointer;
+}
+.home-page .contact-form-submit:disabled { opacity: .65; cursor: wait; }
+.home-page .contact-form-status {
+  min-height: 1.5rem;
+  margin: 1rem 0 0;
+  color: var(--secondary);
+  font: 400 .875rem/1.65 var(--sans);
+  overflow-wrap: anywhere;
+}
+.home-page .contact-form-status[data-state='error'] { color: var(--accent-strong); }
+.home-page .contact-form-availability {
+  max-width: 42rem;
+  margin: 2rem auto 0;
+  color: var(--muted);
+  font: 400 .875rem/1.65 var(--sans);
+}
+.home-page .contact-honeypot {
+  position: absolute;
+  left: -10000px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+@media (max-width: 700px) {
+  .home-page .contact-form { margin-top: 2rem; padding: 1.5rem; }
+  .home-page .contact-form-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+@media (max-width: 400px) {
+  .home-page .contact-form { padding: 1.25rem; }
+}

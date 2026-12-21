@@ -1,0 +1,5 @@
+CREATE TABLE rate_limits (
+  bucket TEXT PRIMARY KEY NOT NULL,
+  window_start INTEGER NOT NULL,
+  count INTEGER NOT NULL DEFAULT 1
+);
