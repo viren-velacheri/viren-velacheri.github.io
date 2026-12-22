@@ -8,24 +8,27 @@ const BASE = 'https://portfolio.example';
 const OWNER = 'owner@example.test';
 const PUBLIC = 'https://viren-velacheri.github.io';
 const originalFetch = globalThis.fetch;
-let mailCalls = [];
-let mailResponse;
+let networkCalls = [];
 beforeEach(() => {
-  mailCalls = [];
-  mailResponse = () => new Response(JSON.stringify({ success: 'true' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-  globalThis.fetch = async (url, options = {}) => {
-    mailCalls.push({ url: String(url), options });
-    return mailResponse(url, options);
+  networkCalls = [];
+  globalThis.fetch = async (...args) => {
+    networkCalls.push(args);
+    throw new Error('Unexpected outbound request in backend tests.');
   };
 });
-afterEach(() => { globalThis.fetch = originalFetch; });
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+  assert.equal(networkCalls.length, 0, 'The publishing backend must not send contact messages.');
+});
 
 function environment() {
   const sqlite = new DatabaseSync(':memory:');
   for (const file of readdirSync(new URL('drizzle/', import.meta.url)).sort()) {
     sqlite.exec(readFileSync(new URL('drizzle/' + file, import.meta.url), 'utf8'));
   }
+  const statements = [];
   const db = { prepare(sql) {
+    statements.push(sql);
     const statement = sqlite.prepare(sql);
     function bound(values) {
       return {
@@ -37,7 +40,7 @@ function environment() {
     }
     return bound([]);
   } };
-  return { DB: db, OWNER_EMAIL: OWNER, CONTACT_EMAIL_VERIFIED: 'true', sqlite };
+  return { DB: db, OWNER_EMAIL: OWNER, CONTACT_EMAIL_VERIFIED: 'true', sqlite, statements };
 }
 
 function request(path, { method = 'GET', data, auth = false, origin = BASE, headers = {} } = {}) {
@@ -52,7 +55,6 @@ function request(path, { method = 'GET', data, auth = false, origin = BASE, head
 }
 
 const draft = (extra = {}) => ({ title: 'A useful note', slug: 'a-useful-note', excerpt: 'A short summary.', body: 'One paragraph.\n\nAnother paragraph.', status: 'draft', ...extra });
-const contact = (extra = {}) => ({ name: 'Local QA', email: 'local-qa@example.test', subject: 'Local test', message: 'This is a mocked email-only test; no message is sent.', website: '', startedAt: Date.now() - 3000, ...extra });
 const call = async (env, path, options) => {
   const response = await handleApi(request(path, options), env);
   const value = response.status === 204 ? null : await response.json();
@@ -60,11 +62,11 @@ const call = async (env, path, options) => {
 };
 const create = async (env, data = draft()) => (await call(env, '/api/admin/posts', { method: 'POST', data, auth: true })).value.post;
 
-test('health reports enabled features only with a bound database', async () => {
+test('health disables legacy contact while publishing requires a bound database', async () => {
   const env = environment();
   const healthy = await call(env, '/api/health');
   assert.equal(healthy.response.status, 200);
-  assert.deepEqual(healthy.value, { ok: true, features: { contact: true, publishing: true } });
+  assert.deepEqual(healthy.value, { ok: true, features: { contact: false, publishing: true } });
   const absent = await call({}, '/api/health');
   assert.equal(absent.response.status, 503);
 });
@@ -202,130 +204,62 @@ test('preflight permits only the route-specific method and content-type header',
   assert.equal((await handleApi(request('/api/admin/posts', { method: 'OPTIONS', origin: PUBLIC, headers: { 'Access-Control-Request-Method': 'POST' } }), env)).status, 403);
 });
 
-test('contacts send to the fixed email recipient without retaining a website inbox copy', async () => {
+test('retired contact endpoint returns410 without reading, forwarding, or storing a body', async () => {
   const env = environment();
-  const data = contact({ name: 'Local QA & Co', message: 'A line with "quotes" & symbols.\nAnother line.', subject: 'Project conversation' });
-  const sent = await call(env, '/api/contact', { method: 'POST', origin: PUBLIC, data });
-  assert.equal(sent.response.status, 201);
-  assert.deepEqual(sent.value, { ok: true, message: 'Your message was sent by email. Thank you.' });
-  assert.equal(mailCalls.length, 1);
-  const destination = new URL(mailCalls[0].url);
-  assert.equal(destination.origin, 'https://formsubmit.co');
-  assert.equal(decodeURIComponent(destination.pathname), '/ajax/viren.velacheri@gmail.com');
-  assert.equal(mailCalls[0].options.method, 'POST');
-  const sentHeaders = new Headers(mailCalls[0].options.headers);
-  assert.match(sentHeaders.get('Content-Type'), /^application\/json/i);
-  assert.equal(sentHeaders.get('Accept'), 'application/json');
-  assert(mailCalls[0].options.signal instanceof AbortSignal);
-  assert.equal(mailCalls[0].options.redirect, 'error');
-  const forwarded = JSON.parse(mailCalls[0].options.body);
-  assert.equal(forwarded.name, data.name);
-  assert.equal(forwarded.email, data.email);
-  assert.equal(forwarded.message, data.message);
-  assert.equal(forwarded._replyto, data.email);
-  assert(forwarded._subject.includes(data.subject));
+  // An old deployment flag must not revive the removed relay.
+  assert.equal(env.CONTACT_EMAIL_VERIFIED, 'true');
+  const req = new Request(BASE + '/api/contact', {
+    method: 'POST', body: '{invalid JSON that must not be read',
+    headers: { Origin: PUBLIC, 'Content-Type': 'application/json' }
+  });
+  const response = await handleApi(req, env);
+  assert.equal(response.status, 410);
+  assert.deepEqual(await response.json(), { error: 'Please refresh this page to use the contact form, or use the email link below.' });
+  assert.equal(req.bodyUsed, false);
+  assert.equal(response.headers.get('Access-Control-Allow-Origin'), PUBLIC);
+  assert.equal(response.headers.get('Cache-Control'), 'no-store');
+  assert.deepEqual(env.statements, []);
   assert.equal(env.sqlite.prepare('SELECT COUNT(*) AS n FROM messages').get().n, 0);
+  assert.equal(env.sqlite.prepare('SELECT COUNT(*) AS n FROM rate_limits').get().n, 0);
+  assert.equal(networkCalls.length, 0);
+  await req.body.cancel();
+});
+
+test('retired contact retains exact origin and method guards', async () => {
+  const env = environment();
+  for (const origin of [BASE, PUBLIC]) {
+    assert.equal((await call(env, '/api/contact', { method: 'POST', origin, data: {} })).response.status, 410);
+  }
+  for (const origin of [null, 'https://evil.example']) {
+    assert.equal((await call(env, '/api/contact', { method: 'POST', origin, data: {} })).response.status, 403);
+  }
+  const read = await call(env, '/api/contact');
+  assert.equal(read.response.status, 405);
+  assert.equal(read.response.headers.get('Allow'), 'POST');
+  assert.deepEqual(env.statements, []);
+});
+
+test('removed inbox routes do not expose or mutate message records', async () => {
+  const env = environment();
   assert.equal((await call(env, '/api/admin/messages')).response.status, 403);
   assert.equal((await call(env, '/api/admin/messages', { auth: true })).response.status, 404);
   assert.equal((await call(env, '/api/admin/messages/00000000-0000-4000-8000-000000000000', { method: 'DELETE', auth: true })).response.status, 404);
   assert.equal((await call(env, '/api/messages')).response.status, 404);
+  assert.deepEqual(env.statements, []);
 });
 
-test('email forwarding accepts only explicit true provider results', async () => {
-  for (const value of [true, 'true']) {
-    const env = environment();
-    mailResponse = () => new Response(JSON.stringify({ success: value }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-    assert.equal((await call(env, '/api/contact', { method: 'POST', data: contact() })).response.status, 201);
-    assert.equal(env.sqlite.prepare('SELECT COUNT(*) AS n FROM messages').get().n, 0);
-  }
-});
-
-test('unverified email delivery is disabled without making a request or storing a message', async () => {
-  for (const value of [undefined, 'false', true, 'TRUE', '']) {
-    const env = environment();
-    env.CONTACT_EMAIL_VERIFIED = value;
-    const health = await call(env, '/api/health');
-    assert.equal(health.response.status, 200);
-    assert.equal(health.value.features.contact, false);
-    assert.equal(health.value.features.publishing, true);
-    const sent = await call(env, '/api/contact', { method: 'POST', data: contact() });
-    assert.equal(sent.response.status, 503);
-    assert.notEqual(sent.value.ok, true);
-    assert.equal(env.sqlite.prepare('SELECT COUNT(*) AS n FROM messages').get().n, 0);
-  }
-  assert.equal(mailCalls.length, 0);
-});
-
-test('provider HTTP failures never report success or retain a website message copy', async () => {
-  for (const status of [400, 401, 403, 429, 500, 503]) {
-    const env = environment();
-    mailResponse = () => new Response(JSON.stringify({ success: true }), { status, headers: { 'Content-Type': 'application/json' } });
-    const sent = await call(env, '/api/contact', { method: 'POST', data: contact() });
-    assert.equal(sent.response.status, 502, `Provider status ${status} produced ${sent.response.status}`);
-    assert.notEqual(sent.value.ok, true);
-    assert.equal(env.sqlite.prepare('SELECT COUNT(*) AS n FROM messages').get().n, 0);
-  }
-});
-
-test('provider rejection and malformed replies preserve a truthful failure result', async () => {
-  for (const body of ['{', '<html>Unavailable</html>', 'null', '{}', '{"success":false}', '{"success":"false"}', '{"success":1}']) {
-    const env = environment();
-    mailResponse = () => new Response(body, { status: 200, headers: { 'Content-Type': 'application/json' } });
-    const sent = await call(env, '/api/contact', { method: 'POST', data: contact() });
-    assert.equal(sent.response.status, 502);
-    assert.notEqual(sent.value.ok, true);
-    assert.equal(env.sqlite.prepare('SELECT COUNT(*) AS n FROM messages').get().n, 0);
-  }
-});
-
-test('provider timeouts and network failures never report successful delivery', async () => {
-  for (const error of [new DOMException('Timed out', 'AbortError'), new TypeError('fetch failed')]) {
-    const env = environment();
-    mailResponse = () => { throw error; };
-    const sent = await call(env, '/api/contact', { method: 'POST', data: contact() });
-    assert.equal(sent.response.status, 502);
-    assert.notEqual(sent.value.ok, true);
-    assert.equal(env.sqlite.prepare('SELECT COUNT(*) AS n FROM messages').get().n, 0);
-  }
-});
-
-test('contact validation rejects spam indicators, invalid email, size violations and invalid form timing', async () => {
+test('publishing request limits bound streams without trusting content-length', async () => {
   const env = environment();
-  for (const data of [contact({ website: 'https://spam.example' }), contact({ email: 'not-an-email' }), contact({ email: 'a@b.test\r\nInjected: yes' }), contact({ message: '' }), contact({ message: 'a'.repeat(5001) }), contact({ startedAt: Date.now() }), contact({ startedAt: Date.now() - 25 * 3600000 }), contact({ startedAt: 'yesterday' }), contact({ name: '' }), contact({ subject: 'a'.repeat(161) }), contact({ subject: 'Hello\r\nBcc: attacker@example.test' }), contact({ name: 'Hello\r\nInjected: yes' })]) {
-    assert.equal((await call(env, '/api/contact', { method: 'POST', data })).response.status, 400);
-  }
-  assert.equal(env.sqlite.prepare('SELECT COUNT(*) AS n FROM messages').get().n, 0);
-  assert.equal(mailCalls.length, 0);
-});
-
-test('contact rate limit is atomic, per-address, and never stores the raw address', async () => {
-  const env = environment();
-  const send = (ip) => call(env, '/api/contact', { method: 'POST', data: contact(), headers: { 'CF-Connecting-IP': ip } });
-  const responses = await Promise.all(Array.from({ length: 8 }, () => send('192.0.2.1')));
-  assert.equal(responses.filter((entry) => entry.response.status === 201).length, 5);
-  assert.equal(responses.filter((entry) => entry.response.status === 429).length, 3);
-  const limited = responses.find((entry) => entry.response.status === 429);
-  assert(Number(limited.response.headers.get('Retry-After')) > 0);
-  assert.equal((await send('192.0.2.2')).response.status, 201);
-  const bucket = env.sqlite.prepare('SELECT bucket FROM rate_limits').all();
-  assert(bucket.every((entry) => !entry.bucket.includes('192.0.2.')));
-  env.sqlite.prepare('UPDATE rate_limits SET window_start = window_start - 3600000').run();
-  assert.equal((await send('192.0.2.1')).response.status, 201);
-});
-
-test('contact uses a bounded global fallback when proxy address information is absent', async () => {
-  const env = environment();
-  for (let index = 0; index < 20; index++) assert.equal((await call(env, '/api/contact', { method: 'POST', data: contact() })).response.status, 201);
-  assert.equal((await call(env, '/api/contact', { method: 'POST', data: contact() })).response.status, 429);
-});
-
-test('streamed request limits do not trust content-length', async () => {
-  const env = environment();
-  const body = new ReadableStream({ start(controller) { controller.enqueue(new TextEncoder().encode('x'.repeat(17000))); controller.close(); } });
-  const response = await handleApi(new Request(BASE + '/api/contact', { method: 'POST', body, duplex: 'half', headers: { Origin: BASE, 'Content-Type': 'application/json', 'Content-Length': '1' } }), env);
+  const headers = {
+    Origin: BASE, 'Content-Type': 'application/json', 'Content-Length': '1',
+    'oai-authenticated-user-id': 'site-owner-stable-id', 'oai-authenticated-user-email': OWNER
+  };
+  const body = new ReadableStream({ start(controller) { controller.enqueue(new TextEncoder().encode('x'.repeat(128 * 1024 + 1))); controller.close(); } });
+  const response = await handleApi(new Request(BASE + '/api/admin/posts', { method: 'POST', body, duplex: 'half', headers }), env);
   assert.equal(response.status, 413);
-  const badJSON = new Request(BASE + '/api/contact', { method: 'POST', body: '{', headers: { Origin: BASE, 'Content-Type': 'application/json' } });
+  const badJSON = new Request(BASE + '/api/admin/posts', { method: 'POST', body: '{', headers });
   assert.equal((await handleApi(badJSON, env)).status, 400);
+  assert.equal(env.sqlite.prepare('SELECT COUNT(*) AS n FROM posts').get().n, 0);
 });
 
 test('unsupported methods and unknown endpoints fail safely', async () => {

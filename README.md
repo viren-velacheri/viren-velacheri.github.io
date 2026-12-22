@@ -6,7 +6,7 @@ The browser-local terminal and saved light/dark controls remain available. The t
 
 The project explorer searches all projects by name, topic, and technology, with focus filters and shareable filtered views. Project dialogs add larger images, structured case studies, and source links. The career timeline combines research and industry roles, and writing has topic filters, search, and related reading. Gentle scroll transitions respect reduced motion and the global pause control. Original content and links remain available without JavaScript.
 
-Recent public GitHub repositories update automatically. A Cloudflare Worker forwards contact messages to Gmail through FormSubmit; D1 supports note publishing and rate limits. The owner editor publishes tagged notes. The original essay remains a standalone page.
+Recent public GitHub repositories update automatically. The contact form submits directly to FormSubmit for Gmail delivery, including its spam check. A Cloudflare Worker and D1 support tagged note publishing. The original essay remains a standalone page.
 
 ## Preview locally
 
@@ -22,17 +22,17 @@ Open `http://localhost:3000`. The frontend needs no build step or package instal
 
 Open [the portfolio editor](https://viren-velacheri-portfolio.vvelache.chatgpt.site/admin/) and sign in with the Site owner's ChatGPT account. Create a note, add up to eight topic tags, save a draft, or publish it. Published notes appear automatically in the Writing section and receive their own reading page. Drafts remain private. Related reading uses shared tags and excludes the current piece.
 
-The editor checks ownership on every private API request. The configured `OWNER_EMAIL` is stored as a hosted secret, never in this repository. Public contact submissions have server-side validation, size limits, an origin allowlist, a honeypot, and rate limiting. No API tokens are required in browser code.
+The editor checks ownership on every private API request. The configured `OWNER_EMAIL` is stored as a hosted secret, never in this repository. FormSubmit handles contact delivery, recipient verification, and spam protection; the form also uses native field validation and a honeypot. No API tokens are required in browser code.
 
-The backend is public so visitors to GitHub Pages can load published notes and submit the contact form. Editing and drafts require owner authorization.
+The backend is public so visitors to GitHub Pages can load published notes. Editing and drafts require owner authorization. Contact delivery works independently of that backend.
 
 ## Email delivery
 
-The fixed recipient is `viren.velacheri@gmail.com`. New contact submissions are forwarded through FormSubmit and are not saved as website inbox messages. Replies use the visitor's validated email address. Existing direct email and Gmail links remain available.
+The fixed recipient is `viren.velacheri@gmail.com`. The browser submits the form directly to FormSubmit's standard form endpoint. Its reCAPTCHA remains enabled; after the spam check, the provider returns the visitor to `contact/thanks/`. New contact submissions never pass through the portfolio backend and are not saved as website inbox messages. Replies use the visitor's email address. Existing direct email and Gmail links remain available.
 
-FormSubmit requires the recipient to activate its verification email once. Set the hosted `CONTACT_EMAIL_VERIFIED` value to `true` only after activation and a successful delivery check. Until then, the contact form is disabled and visitors can use the direct email links. Provider errors preserve the visitor's draft and never report success. The website inbox interface and its API routes have been removed; previously applied migrations stay immutable. FormSubmit has its own [submission retention policy](https://formsubmit.co/help).
+FormSubmit requires the recipient to activate its verification email once. The provider handles verification and delivery confirmation; the portfolio does not announce success before handing the form over. There is no backend verification switch or email relay. The old contact API returns a helpful retirement message for cached clients, and the website inbox interface is removed. Previously applied migrations stay immutable. FormSubmit has its own [submission retention policy](https://formsubmit.co/help).
 
-Run `node --test backend/test.mjs` with Node.js 24 or newer to check the API against an in-memory SQLite database. Tests mock every email request and cover forwarding, failures, no website message copies, tagged publishing, owner access, origin rules, and rate limits without sending messages or modifying hosted data.
+Run `node --test backend/test.mjs` with Node.js 24 or newer to check the publishing API against an in-memory SQLite database. Tests prohibit outbound email requests and cover retired contact handling, no website message copies, tagged publishing, owner access, and origin rules without sending messages or modifying hosted data.
 
 ## Edit or deploy
 
@@ -46,7 +46,7 @@ Run `node --test backend/test.mjs` with Node.js 24 or newer to check the API aga
 - `assets/js/writing.js` supplies writing search, topic filters, and related reading. `notes.js` refreshes the writing collection after published notes load; `editor.js` edits tags alongside note content.
 - `assets/js/reveal.js` adds optional scroll transitions. `motion.js` emits `portfolio:motionchange` so the global pause control also immediately reveals pending content.
 - `assets/js/github.js` loads recent public repositories from GitHub near the section's viewport, validates links, caches a snapshot for 30 minutes, and retains selected project links when GitHub is unavailable.
-- `assets/js/backend.js` defines the hosted API origin. `contact.js` submits only when email delivery is enabled; `notes.js` adds published notes to Writing. `admin/` and `assets/js/editor.js` provide the owner editor.
+- `assets/js/backend.js` defines the publishing API origin. `contact.js` validates the email form before its normal browser submission; `notes.js` adds published notes to Writing. `admin/` and `assets/js/editor.js` provide the owner editor.
 - `backend/worker.mjs` implements the API and note pages. `backend/drizzle/` contains ordered schema migrations; keep applied migrations unchanged. `node backend/build.mjs` creates the dependency-free Worker under ignored `backend-dist/`, with text assets embedded and binary assets served from the pinned GitHub source commit. The Sites source manifest declares the `DB` binding and omits static hosting for this Worker build.
 - `assets/js/theme.js` applies system, light, or dark mode before styles paint and remembers the selection. It runs on both the portfolio and essay pages.
 - `assets/js/motion.js` renders an original atmospheric light field on the homepage and keeps the folded-plane artwork on essay pages. The pause control persists its setting, respects reduced motion, and suspends animation when hidden or offscreen.

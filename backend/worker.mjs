@@ -1,10 +1,8 @@
-/* Publishing uses D1; contact messages go directly to the owner's email. */
+/* Publishing uses D1; the website contact form submits directly to its provider. */
 const PUBLIC_ORIGIN = 'https://viren-velacheri.github.io';
-const HOUR = 60 * 60 * 1000;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const ID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const POST_COLUMNS = 'id, title, slug, excerpt, tags, body, status, created_at, updated_at, author_id';
-const CONTACT_RECIPIENT = 'viren.velacheri@gmail.com';
 
 class ApiError extends Error {
   constructor(status, message, headers = {}) {
@@ -152,84 +150,6 @@ function validatePost(body) {
   return post;
 }
 
-function validateContact(body) {
-  if (body.website !== undefined && (typeof body.website !== 'string' || body.website.trim())) {
-    throw new ApiError(400, 'The form could not be accepted.');
-  }
-  const age = Date.now() - body.startedAt;
-  if (typeof body.startedAt !== 'number' || !Number.isFinite(age) || age < 2000 || age > 24 * HOUR) {
-    throw new ApiError(400, 'Please take a moment to complete the form and try again.');
-  }
-  const contact = {
-    name: field(body, 'name', 120),
-    email: field(body, 'email', 254),
-    subject: field(body, 'subject', 160, { optional: true }),
-    message: field(body, 'message', 5000, { multiline: true })
-  };
-  if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(contact.email)) throw new ApiError(400, 'Enter a valid email address.');
-  return contact;
-}
-
-async function sendContactEmail(contact) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8000);
-  let stage = 'request';
-  let providerStatus = null;
-  let providerType = null;
-  let providerAccepted = null;
-  try {
-    const response = await fetch(`https://formsubmit.co/ajax/${CONTACT_RECIPIENT}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json', Origin: PUBLIC_ORIGIN, Referer: PUBLIC_ORIGIN + '/', 'User-Agent': 'Mozilla/5.0' },
-      body: JSON.stringify({
-        name: contact.name, email: contact.email, subject: contact.subject, message: contact.message,
-        _subject: contact.subject ? `Portfolio message: ${contact.subject}` : 'A message from your portfolio',
-        _replyto: contact.email, _template: 'table', _captcha: 'false', _url: PUBLIC_ORIGIN + '/'
-      }),
-      signal: controller.signal,
-      redirect: 'error'
-    });
-    providerStatus = response.status;
-    providerType = response.headers.get('Content-Type');
-    stage = 'http-response';
-    if (!response.ok) throw new Error('Email service rejected the request.');
-    stage = 'json-response';
-    const result = await response.json();
-    stage = 'acceptance';
-    providerAccepted = result?.success === true || result?.success === 'true';
-    if (result?.success !== true && result?.success !== 'true') throw new Error('Email service did not confirm acceptance.');
-  } catch (error) {
-    // Only transport metadata is logged; names, addresses, and message text are excluded.
-    const delivery = { stage, providerStatus, providerType, providerAccepted, errorType: error?.name || 'Error' };
-    console.error('contact_delivery_unavailable', JSON.stringify(delivery));
-    const failure = new ApiError(502, 'Email delivery is unavailable right now. Please try again or use the email link below.');
-    failure.delivery = delivery;
-    throw failure;
-  } finally { clearTimeout(timeout); }
-}
-
-async function contactLimit(request, db) {
-  const address = request.headers.get('CF-Connecting-IP');
-  let bucket = 'contact:global';
-  let limit = 20;
-  if (address) {
-    const bytes = new TextEncoder().encode(`${new URL(request.url).origin}|${address}`);
-    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-    bucket = 'contact:ip:' + Array.from(hash, (value) => value.toString(16).padStart(2, '0')).join('');
-    limit = 5;
-  }
-  const period = Math.floor(Date.now() / HOUR) * HOUR;
-  const row = await db.prepare(`INSERT INTO rate_limits (bucket, window_start, count) VALUES (?, ?, 1)
-    ON CONFLICT(bucket) DO UPDATE SET count = CASE WHEN rate_limits.window_start < excluded.window_start THEN 1 ELSE rate_limits.count + 1 END,
-    window_start = excluded.window_start
-    WHERE rate_limits.window_start < excluded.window_start OR rate_limits.count < ? RETURNING count`)
-    .bind(bucket, period, limit).first();
-  if (!row) {
-    const retry = Math.max(1, Math.ceil((period + HOUR - Date.now()) / 1000));
-    throw new ApiError(429, 'Too many messages. Please try again later or use the email link.', { 'Retry-After': String(retry) });
-  }
-}
-
 function preflight(request, path) {
   const admin = path.startsWith('/api/admin') || path === '/api/session';
   checkOrigin(request, admin, true);
@@ -262,7 +182,7 @@ async function routeAPI(request, env, path) {
   if (path === '/api/health') {
     requireMethod(request, ['GET']);
     database(env);
-    return json(request, { ok: true, features: { contact: env.CONTACT_EMAIL_VERIFIED === 'true', publishing: true } });
+    return json(request, { ok: true, features: { contact: false, publishing: true } });
   }
   if (path === '/api/posts') {
     requireMethod(request, ['GET']);
@@ -280,12 +200,7 @@ async function routeAPI(request, env, path) {
   if (path === '/api/contact') {
     requireMethod(request, ['POST']);
     checkOrigin(request, false, true);
-    const contact = validateContact(await readJSON(request, 16 * 1024));
-    if (env.CONTACT_EMAIL_VERIFIED !== 'true') throw new ApiError(503, 'The contact form is temporarily unavailable. Please use the email link below.');
-    const db = database(env);
-    await contactLimit(request, db);
-    await sendContactEmail(contact);
-    return json(request, { ok: true, message: 'Your message was sent by email. Thank you.' }, 201);
+    return json(request, { error: 'Please refresh this page to use the contact form, or use the email link below.' }, 410);
   }
   if (path.startsWith('/api/admin/')) {
     const user = owner(request, env);
@@ -324,7 +239,7 @@ export async function handleApi(request, env = {}) {
   try {
     return await routeAPI(request, env, path);
   } catch (error) {
-    if (error instanceof ApiError) return json(request, { error: error.message, ...(error.delivery ? { delivery: error.delivery } : {}) }, error.status, error.headers);
+    if (error instanceof ApiError) return json(request, { error: error.message }, error.status, error.headers);
     if (/UNIQUE constraint failed:\s*posts\.slug/i.test(error?.message || '')) {
       return json(request, { error: 'That note URL is already in use. Choose another one.' }, 409);
     }

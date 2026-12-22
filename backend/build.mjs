@@ -27,6 +27,7 @@ async function collect(directory) {
 await collect('assets');
 await collect('writing');
 await collect('admin');
+await collect('contact');
 for (const name of ['index.html', 'DataMiningProject.html', 'robots.txt']) {
   texts['/' + name] = { body: await readFile(join(root, name), 'utf8'), type: types[extname(name)] };
 }
