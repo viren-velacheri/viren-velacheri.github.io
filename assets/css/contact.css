@@ -1,4 +1,4 @@
-/* The website inbox sits alongside the existing direct email options. */
+/* Email contact sits alongside the existing direct email options. */
 .home-page .contact-form {
   width: 100%;
   max-width: 45rem;
@@ -78,12 +78,6 @@
   overflow-wrap: anywhere;
 }
 .home-page .contact-form-status[data-state='error'] { color: var(--accent-strong); }
-.home-page .contact-form-availability {
-  max-width: 42rem;
-  margin: 2rem auto 0;
-  color: var(--muted);
-  font: 400 .875rem/1.65 var(--sans);
-}
 .home-page .contact-honeypot {
   position: absolute;
   left: -10000px;
@@ -99,3 +93,9 @@
 @media (max-width: 400px) {
   .home-page .contact-form { padding: 1.25rem; }
 }
+.thanks-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: min(calc(100% - 40px), 1178px); margin: 24px auto; }
+.thanks-main { width: min(calc(100% - 40px), 760px); margin: 15vh auto 4rem; text-align: center; }
+.thanks-main h1 { margin: 1.5rem 0; font: 300 clamp(2.75rem, 7vw, 5rem)/1.05 var(--serif); letter-spacing: -.035em; }
+.thanks-main > p:not(.feature-kicker) { font: 400 1.125rem/1.65 var(--sans); color: var(--secondary); }
+.thanks-links { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 1.5rem; margin-top: 2.5rem; font: 400 .875rem/1.5 var(--sans); }
+.thanks-links > a { min-height: 44px; display: inline-flex; align-items: center; }
