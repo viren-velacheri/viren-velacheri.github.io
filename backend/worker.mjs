@@ -200,8 +200,11 @@ async function sendContactEmail(contact) {
     if (result?.success !== true && result?.success !== 'true') throw new Error('Email service did not confirm acceptance.');
   } catch (error) {
     // Only transport metadata is logged; names, addresses, and message text are excluded.
-    console.error('contact_delivery_unavailable', JSON.stringify({ stage, providerStatus, providerType, providerAccepted, errorType: error?.name || 'Error' }));
-    throw new ApiError(502, 'Email delivery is unavailable right now. Please try again or use the email link below.');
+    const delivery = { stage, providerStatus, providerType, providerAccepted, errorType: error?.name || 'Error' };
+    console.error('contact_delivery_unavailable', JSON.stringify(delivery));
+    const failure = new ApiError(502, 'Email delivery is unavailable right now. Please try again or use the email link below.');
+    failure.delivery = delivery;
+    throw failure;
   } finally { clearTimeout(timeout); }
 }
 
@@ -321,7 +324,7 @@ export async function handleApi(request, env = {}) {
   try {
     return await routeAPI(request, env, path);
   } catch (error) {
-    if (error instanceof ApiError) return json(request, { error: error.message }, error.status, error.headers);
+    if (error instanceof ApiError) return json(request, { error: error.message, ...(error.delivery ? { delivery: error.delivery } : {}) }, error.status, error.headers);
     if (/UNIQUE constraint failed:\s*posts\.slug/i.test(error?.message || '')) {
       return json(request, { error: 'That note URL is already in use. Choose another one.' }, 409);
     }
