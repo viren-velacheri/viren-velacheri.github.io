@@ -1,4 +1,4 @@
-/* The existing email links remain available when the website inbox is offline. */
+/* Deliver through the email service; direct email links remain available. */
 (() => {
   'use strict';
 
@@ -14,9 +14,9 @@
 
   function endpoint(path) {
     const value = window.PortfolioBackend?.url?.(path);
-    if (!value) throw new Error('The website inbox is unavailable.');
+    if (!value) throw new Error('Email delivery is unavailable.');
     const url = new URL(value, window.location.href);
-    if (!['http:', 'https:'].includes(url.protocol)) throw new Error('The website inbox is unavailable.');
+    if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Email delivery is unavailable.');
     return url;
   }
 
@@ -84,7 +84,7 @@
     form.setAttribute('aria-busy', 'true');
     submit.textContent = 'Sending…';
     status.removeAttribute('data-state');
-    status.textContent = 'Saving your message to my inbox…';
+    status.textContent = 'Sending your message by email…';
 
     try {
       const remaining = 2100 - (Date.now() - startedAt);
@@ -98,7 +98,7 @@
         form.reset();
         startedAt = Date.now();
         status.dataset.state = 'success';
-        status.textContent = 'Your message was saved to my inbox. Thank you.';
+        status.textContent = 'Your message was sent by email. Thank you.';
       } else if (response.status === 429) {
         status.dataset.state = 'error';
         status.textContent = 'Too many messages have been sent recently. Please try again later or email me below.';
@@ -107,11 +107,11 @@
         const error = typeof body?.error === 'string' ? body.error.trim().slice(0, 240) : '';
         status.textContent = error
           ? `${error} Your message is still here.`
-          : 'I couldn’t confirm your message was saved. Your text is still here. Please try again or email me below.';
+          : 'I couldn’t confirm your email was sent. Your text is still here. Please try again or email me below.';
       }
     } catch (_) {
       status.dataset.state = 'error';
-      status.textContent = 'I couldn’t confirm your message was saved. Your text is still here. Please try again or email me below.';
+      status.textContent = 'I couldn’t confirm your email was sent. Your text is still here. Please try again or email me below.';
     } finally {
       pending = false;
       fields.disabled = false;

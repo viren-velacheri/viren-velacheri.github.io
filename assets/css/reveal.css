@@ -1,0 +1,19 @@
+/* No style is applied until JavaScript has safely registered an offscreen item. */
+.home-page [data-scroll-reveal] {
+  transition: opacity .5s ease, transform .5s cubic-bezier(.2, .65, .3, 1);
+}
+.home-page [data-scroll-reveal='pending'] {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+}
+.home-page [data-scroll-reveal='shown'] {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce), print {
+  .home-page [data-scroll-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}

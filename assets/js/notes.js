@@ -31,9 +31,19 @@
       return true;
     }).slice(0, 30);
   }
+  function cleanTags(value) {
+    if (!Array.isArray(value)) return [];
+    const seen = new Set();
+    return value.filter((tag) => typeof tag === 'string').map((tag) => tag.trim())
+      .filter((tag) => tag && tag.length <= 30 && !/[\r\n\u0000]/.test(tag))
+      .filter((tag) => { const key = tag.toLocaleLowerCase(); if (seen.has(key)) return false; seen.add(key); return true; }).slice(0, 8);
+  }
   function render(posts) {
     const cards = posts.map((post) => {
       const card = element('article', 'research-entry published-note');
+      const topics = cleanTags(post.tags);
+      card.dataset.writingTags = JSON.stringify(topics);
+      card.dataset.writingSlug = post.slug;
       const date = new Date(post.updated_at || post.created_at);
       if (!Number.isNaN(date.valueOf())) {
         const meta = element('p', 'entry-date');
@@ -48,6 +58,19 @@
       heading.append(link);
       card.append(heading);
       if (typeof post.excerpt === 'string' && post.excerpt.trim()) card.append(element('p', 'published-note-excerpt', post.excerpt.slice(0, 300)));
+      if (topics.length) {
+        const group = element('div', 'writing-tags');
+        topics.forEach((topic) => {
+          const link = element('a', 'writing-tag', topic);
+          const url = new URL('/', window.location.href);
+          url.searchParams.set('writing-tag', topic);
+          url.hash = 'writing';
+          link.href = url.href;
+          link.dataset.writingTopic = topic;
+          group.append(link);
+        });
+        card.append(group);
+      }
       const links = element('div', 'project-links');
       const read = element('a', '', 'Read the note');
       read.href = link.href;
@@ -57,6 +80,7 @@
     });
     list.replaceChildren(...cards);
     mount.hidden = cards.length === 0;
+    document.dispatchEvent(new CustomEvent('portfolio:writing-updated'));
   }
   async function refresh() {
     if (fetching) return;
