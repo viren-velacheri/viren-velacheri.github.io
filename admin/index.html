@@ -25,7 +25,7 @@
   </div>
  </header>
  <main class="editor-main" id="editor-main">
-  <div class="editor-intro"><p class="editor-kicker">Portfolio editor</p><h1>A place for your next idea.</h1><p>Publish a note, revise a draft, or read messages from your website.</p></div>
+  <div class="editor-intro"><p class="editor-kicker">Portfolio editor</p><h1>A place for your next idea.</h1><p>Publish a note, revise a draft, or explore your writing by topic.</p></div>
   <p id="editor-access" class="editor-status" role="status" aria-live="polite">Checking your access…</p>
   <div class="editor-gate" data-editor-gate hidden><p>This area is reserved for the portfolio owner.</p><a class="editor-button" data-editor-signin href="/signin-with-chatgpt?return_to=%2Fadmin%2F" target="_top">Sign in with ChatGPT</a></div>
   <noscript><p class="editor-notice">The editor needs JavaScript to check your access and save changes. The portfolio remains available through the link above.</p></noscript>
@@ -41,20 +41,18 @@
         <label>Title<input type="text" name="title" maxlength="120" required autocomplete="off"></label>
         <label>URL name<input type="text" name="slug" maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="note-slug-hint"><span class="editor-field-hint" id="note-slug-hint">Use lowercase words separated by hyphens.</span></label>
         <label>Short introduction<textarea name="excerpt" maxlength="300" rows="3" aria-describedby="note-excerpt-hint"></textarea><span class="editor-field-hint" id="note-excerpt-hint">An optional introduction for the portfolio’s writing section.</span></label>
+        <label>Tags<input type="text" name="tags" maxlength="300" autocomplete="off" aria-describedby="note-tags-hint" placeholder="AI governance, Research"><span class="editor-field-hint" id="note-tags-hint">Separate up to 8 topics with commas. Use up to 30 characters per topic.</span></label>
         <label>Your note<textarea name="body" maxlength="30000" rows="15" required aria-describedby="note-body-hint"></textarea><span class="editor-field-hint" id="note-body-hint">Write in plain text. Separate paragraphs with a blank line.</span></label>
         <div class="editor-save-actions"><button class="editor-button editor-button-secondary" type="submit" data-save-status="draft">Save as draft</button><button class="editor-button" type="submit" data-save-status="published">Publish note</button></div>
        </fieldset>
       </form>
       <p class="editor-status" data-note-status role="status" aria-live="polite"></p>
       <a class="editor-view-note" data-view-note hidden>View published note</a>
-      <details class="editor-preview"><summary>Preview your note</summary><div class="editor-preview-content"><h3 data-preview-title>Untitled note</h3><p data-preview-excerpt></p><div data-preview-body></div></div></details>
+      <details class="editor-preview"><summary>Preview your note</summary><div class="editor-preview-content"><h3 data-preview-title>Untitled note</h3><p data-preview-excerpt></p><p class="editor-preview-tags" data-preview-tags></p><div data-preview-body></div></div></details>
      </div>
     </div>
    </section>
-   <section class="editor-section editor-inbox" aria-labelledby="editor-inbox-title">
-    <div class="editor-section-heading"><div><p class="editor-kicker">Inbox</p><h2 id="editor-inbox-title">Conversations start here.</h2></div><button class="editor-button editor-button-secondary" type="button" data-refresh-inbox>Refresh messages</button></div>
-    <p class="editor-status" data-inbox-status role="status" aria-live="polite">Loading messages…</p><div class="editor-messages" data-message-list></div>
-   </section>
+
   </div>
  </main>
 </body>

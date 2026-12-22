@@ -1,9 +1,10 @@
-/* The portfolio's small D1-backed publishing and contact service. */
+/* Publishing uses D1; contact messages go directly to the owner's email. */
 const PUBLIC_ORIGIN = 'https://viren-velacheri.github.io';
 const HOUR = 60 * 60 * 1000;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const ID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
-const POST_COLUMNS = 'id, title, slug, excerpt, body, status, created_at, updated_at, author_id';
+const POST_COLUMNS = 'id, title, slug, excerpt, tags, body, status, created_at, updated_at, author_id';
+const CONTACT_RECIPIENT = 'viren.velacheri@gmail.com';
 
 class ApiError extends Error {
   constructor(status, message, headers = {}) {
@@ -113,11 +114,36 @@ function field(body, name, maximum, { optional = false, multiline = false } = {}
   return value;
 }
 
+function validateTags(value) {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > 8) throw new ApiError(400, 'Use up to 8 tags of 30 characters each.');
+  const seen = new Set();
+  return value.map((tag) => {
+    if (typeof tag !== 'string' || !tag.trim() || tag.trim().length > 30 || /[,\r\n\u0000]/.test(tag)) {
+      throw new ApiError(400, 'Use up to 8 tags of 30 characters each.');
+    }
+    return tag.trim();
+  }).filter((tag) => {
+    const key = tag.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function postRecord(row) {
+  if (!row) return null;
+  let tags = [];
+  try { tags = validateTags(JSON.parse(row.tags || '[]')); } catch (_) { /* Older notes need no tags. */ }
+  return { ...row, tags };
+}
+
 function validatePost(body) {
   const post = {
     title: field(body, 'title', 120),
     slug: field(body, 'slug', 80),
     excerpt: field(body, 'excerpt', 300, { optional: true, multiline: true }),
+    tags: validateTags(body.tags),
     body: field(body, 'body', 30000, { multiline: true }),
     status: body.status
   };
@@ -142,6 +168,29 @@ function validateContact(body) {
   };
   if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(contact.email)) throw new ApiError(400, 'Enter a valid email address.');
   return contact;
+}
+
+async function sendContactEmail(contact) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch(`https://formsubmit.co/ajax/${CONTACT_RECIPIENT}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', Origin: PUBLIC_ORIGIN, Referer: PUBLIC_ORIGIN + '/', 'User-Agent': 'Mozilla/5.0' },
+      body: JSON.stringify({
+        name: contact.name, email: contact.email, subject: contact.subject, message: contact.message,
+        _subject: contact.subject ? `Portfolio message: ${contact.subject}` : 'A message from your portfolio',
+        _replyto: contact.email, _template: 'table', _captcha: 'false', _url: PUBLIC_ORIGIN + '/'
+      }),
+      signal: controller.signal,
+      redirect: 'error'
+    });
+    if (!response.ok) throw new Error('Email service rejected the request.');
+    const result = await response.json();
+    if (result?.success !== true && result?.success !== 'true') throw new Error('Email service did not confirm acceptance.');
+  } catch (_) {
+    throw new ApiError(502, 'Email delivery is unavailable right now. Please try again or use the email link below.');
+  } finally { clearTimeout(timeout); }
 }
 
 async function contactLimit(request, db) {
@@ -173,8 +222,7 @@ function preflight(request, path) {
   if (path === '/api/contact') methods = ['POST'];
   else if (path === '/api/admin/posts') methods = ['GET', 'POST'];
   else if (/^\/api\/admin\/posts\/[^/]+$/.test(path)) methods = ['PUT'];
-  else if (/^\/api\/admin\/messages\/[^/]+$/.test(path)) methods = ['DELETE'];
-  else if (['/api/health', '/api/session', '/api/posts', '/api/admin/messages'].includes(path) || /^\/api\/posts\/[^/]+$/.test(path)) methods = ['GET'];
+  else if (['/api/health', '/api/session', '/api/posts'].includes(path) || /^\/api\/posts\/[^/]+$/.test(path)) methods = ['GET'];
   else throw new ApiError(404, 'That endpoint does not exist.');
   const method = request.headers.get('Access-Control-Request-Method');
   if (!method || !methods.includes(method)) throw new ApiError(405, 'That method is not supported.', { Allow: methods.join(', ') });
@@ -199,31 +247,30 @@ async function routeAPI(request, env, path) {
   if (path === '/api/health') {
     requireMethod(request, ['GET']);
     database(env);
-    return json(request, { ok: true, features: { contact: true, publishing: true } });
+    return json(request, { ok: true, features: { contact: env.CONTACT_EMAIL_VERIFIED === 'true', publishing: true } });
   }
   if (path === '/api/posts') {
     requireMethod(request, ['GET']);
-    const result = await database(env).prepare("SELECT id, title, slug, excerpt, created_at, updated_at FROM posts WHERE status = 'published' ORDER BY updated_at DESC, id DESC LIMIT 30").all();
-    return json(request, { posts: result.results || [] });
+    const result = await database(env).prepare("SELECT id, title, slug, excerpt, tags, created_at, updated_at FROM posts WHERE status = 'published' ORDER BY updated_at DESC, id DESC LIMIT 30").all();
+    return json(request, { posts: (result.results || []).map(postRecord) });
   }
   const publicNote = path.match(/^\/api\/posts\/([^/]+)$/);
   if (publicNote) {
     requireMethod(request, ['GET']);
     const slug = decodeSlug(publicNote[1]);
-    const post = await database(env).prepare("SELECT id, title, slug, excerpt, body, created_at, updated_at FROM posts WHERE slug = ? AND status = 'published'").bind(slug).first();
+    const post = await database(env).prepare("SELECT id, title, slug, excerpt, tags, body, created_at, updated_at FROM posts WHERE slug = ? AND status = 'published'").bind(slug).first();
     if (!post) throw new ApiError(404, 'That note is not published.');
-    return json(request, { post });
+    return json(request, { post: postRecord(post) });
   }
   if (path === '/api/contact') {
     requireMethod(request, ['POST']);
     checkOrigin(request, false, true);
     const contact = validateContact(await readJSON(request, 16 * 1024));
+    if (env.CONTACT_EMAIL_VERIFIED !== 'true') throw new ApiError(503, 'The contact form is temporarily unavailable. Please use the email link below.');
     const db = database(env);
     await contactLimit(request, db);
-    const id = crypto.randomUUID();
-    await db.prepare('INSERT INTO messages (id, name, email, subject, message, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-      .bind(id, contact.name, contact.email, contact.subject, contact.message, new Date().toISOString()).run();
-    return json(request, { ok: true, message: 'Your message was saved to my inbox.' }, 201);
+    await sendContactEmail(contact);
+    return json(request, { ok: true, message: 'Your message was sent by email. Thank you.' }, 201);
   }
   if (path.startsWith('/api/admin/')) {
     const user = owner(request, env);
@@ -232,14 +279,14 @@ async function routeAPI(request, env, path) {
       requireMethod(request, ['GET', 'POST']);
       if (request.method === 'GET') {
         const result = await db.prepare(`SELECT ${POST_COLUMNS} FROM posts ORDER BY updated_at DESC, id DESC LIMIT 100`).all();
-        return json(request, { posts: result.results || [] });
+        return json(request, { posts: (result.results || []).map(postRecord) });
       }
       checkOrigin(request, true, true);
       const post = validatePost(await readJSON(request, 128 * 1024));
       const now = new Date().toISOString();
-      const saved = await db.prepare(`INSERT INTO posts (${POST_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING ${POST_COLUMNS}`)
-        .bind(crypto.randomUUID(), post.title, post.slug, post.excerpt, post.body, post.status, now, now, user.id).first();
-      return json(request, { post: saved }, 201);
+      const saved = await db.prepare(`INSERT INTO posts (${POST_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING ${POST_COLUMNS}`)
+        .bind(crypto.randomUUID(), post.title, post.slug, post.excerpt, JSON.stringify(post.tags), post.body, post.status, now, now, user.id).first();
+      return json(request, { post: postRecord(saved) }, 201);
     }
     const noteID = path.match(/^\/api\/admin\/posts\/([^/]+)$/);
     if (noteID) {
@@ -247,24 +294,10 @@ async function routeAPI(request, env, path) {
       checkOrigin(request, true, true);
       if (!ID.test(noteID[1])) throw new ApiError(404, 'That note does not exist.');
       const post = validatePost(await readJSON(request, 128 * 1024));
-      const saved = await db.prepare(`UPDATE posts SET title = ?, slug = ?, excerpt = ?, body = ?, status = ?, updated_at = ? WHERE id = ? RETURNING ${POST_COLUMNS}`)
-        .bind(post.title, post.slug, post.excerpt, post.body, post.status, new Date().toISOString(), noteID[1]).first();
+      const saved = await db.prepare(`UPDATE posts SET title = ?, slug = ?, excerpt = ?, tags = ?, body = ?, status = ?, updated_at = ? WHERE id = ? RETURNING ${POST_COLUMNS}`)
+        .bind(post.title, post.slug, post.excerpt, JSON.stringify(post.tags), post.body, post.status, new Date().toISOString(), noteID[1]).first();
       if (!saved) throw new ApiError(404, 'That note does not exist.');
-      return json(request, { post: saved });
-    }
-    if (path === '/api/admin/messages') {
-      requireMethod(request, ['GET']);
-      const result = await db.prepare('SELECT id, name, email, subject, message, created_at FROM messages ORDER BY created_at DESC, id DESC LIMIT 100').all();
-      return json(request, { messages: result.results || [] });
-    }
-    const messageID = path.match(/^\/api\/admin\/messages\/([^/]+)$/);
-    if (messageID) {
-      requireMethod(request, ['DELETE']);
-      checkOrigin(request, true, true);
-      if (!ID.test(messageID[1])) throw new ApiError(404, 'That message does not exist.');
-      const deleted = await db.prepare('DELETE FROM messages WHERE id = ? RETURNING id').bind(messageID[1]).first();
-      if (!deleted) throw new ApiError(404, 'That message does not exist.');
-      return json(request, { ok: true });
+      return json(request, { post: postRecord(saved) });
     }
   }
   throw new ApiError(404, 'That endpoint does not exist.');
@@ -302,7 +335,10 @@ function notePage(post) {
     : '<p>This note is not published. You can explore the rest of my writing below.</p>';
   const date = post && Number.isFinite(Date.parse(post.updated_at))
     ? new Date(post.updated_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) : '';
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHTML(title)} | Viren Velacheri</title><meta name="description" content="${escapeHTML(post?.excerpt || 'Notes by Viren Velacheri.')}"><meta name="theme-color" content="#faf8f3"><script src="/assets/js/theme.js"></script><link rel="stylesheet" href="/assets/css/style.css"><link rel="stylesheet" href="/assets/css/interactive.css"><link rel="stylesheet" href="/assets/css/microsoft.css"><link rel="stylesheet" href="/assets/css/notes.css"></head><body class="essay-page note-page"><a class="skip-link" href="#main-content">Skip to content</a><header class="site-header"><div class="header-inner"><a class="wordmark" href="/">Viren Velacheri</a><div class="site-tools"><a href="/#writing">All writing</a><label class="theme-control" data-theme-control hidden><span class="sr-only">Color theme</span><select data-theme-select aria-label="Color theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div></div></header><main id="main-content" class="page-width"><section class="masthead essay-masthead" aria-labelledby="note-title"><div class="masthead-side"><span class="small-label">Note${date ? ` · ${escapeHTML(date)}` : ''}</span></div><div class="masthead-copy"><h1 id="note-title">${escapeHTML(title)}</h1>${post?.excerpt ? `<p class="masthead-description">${escapeHTML(post.excerpt)}</p>` : ''}</div></section><article class="article-section"><div class="prose">${paragraphs}<p><a href="/#writing">Explore all writing</a></p></div></article></main></body></html>`;
+  const tags = post?.tags || [];
+  const tagLinks = tags.length ? `<div class="writing-tags">${tags.map((tag) => `<a class="writing-tag" href="https://viren-velacheri.github.io/?writing-tag=${encodeURIComponent(tag)}#writing">${escapeHTML(tag)}</a>`).join('')}</div>` : '';
+  const related = post ? `<aside class="related-writing" data-related-writing data-current-slug="${escapeHTML(post.slug)}" data-current-tags="${escapeHTML(JSON.stringify(tags))}" hidden></aside>` : '';
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHTML(title)} | Viren Velacheri</title><meta name="description" content="${escapeHTML(post?.excerpt || 'Notes by Viren Velacheri.')}"><meta name="theme-color" content="#faf8f3"><script src="/assets/js/theme.js"></script><link rel="stylesheet" href="/assets/css/style.css"><link rel="stylesheet" href="/assets/css/interactive.css"><link rel="stylesheet" href="/assets/css/microsoft.css"><link rel="stylesheet" href="/assets/css/notes.css"><link rel="stylesheet" href="/assets/css/writing.css"><script src="/assets/js/backend.js" defer></script><script src="/assets/js/writing.js" defer></script></head><body class="essay-page note-page"><a class="skip-link" href="#main-content">Skip to content</a><header class="site-header"><div class="header-inner"><a class="wordmark" href="/">Viren Velacheri</a><div class="site-tools"><a href="/#writing">All writing</a><label class="theme-control" data-theme-control hidden><span class="sr-only">Color theme</span><select data-theme-select aria-label="Color theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div></div></header><main id="main-content" class="page-width"><section class="masthead essay-masthead" aria-labelledby="note-title"><div class="masthead-side"><span class="small-label">Note${date ? ` · ${escapeHTML(date)}` : ''}</span></div><div class="masthead-copy"><h1 id="note-title">${escapeHTML(title)}</h1>${post?.excerpt ? `<p class="masthead-description">${escapeHTML(post.excerpt)}</p>` : ''}${tagLinks}</div></section><article class="article-section"><div class="prose">${paragraphs}<p><a href="/#writing">Explore all writing</a></p></div></article>${related}</main></body></html>`;
 }
 
 export async function renderNote(request, env = {}) {
@@ -321,8 +357,8 @@ export async function renderNote(request, env = {}) {
   }
   try {
     const slug = decodeSlug(match[1]);
-    const post = await database(env).prepare("SELECT title, excerpt, body, updated_at FROM posts WHERE slug = ? AND status = 'published'").bind(slug).first();
-    return new Response(request.method === 'HEAD' ? null : notePage(post), { status: post ? 200 : 404, headers: pageHeaders });
+    const post = await database(env).prepare("SELECT title, slug, excerpt, tags, body, updated_at FROM posts WHERE slug = ? AND status = 'published'").bind(slug).first();
+    return new Response(request.method === 'HEAD' ? null : notePage(postRecord(post)), { status: post ? 200 : 404, headers: pageHeaders });
   } catch (error) {
     const status = error instanceof ApiError ? error.status : 503;
     return new Response(request.method === 'HEAD' ? null : notePage(null), { status, headers: { ...pageHeaders, 'Cache-Control': 'no-store' } });

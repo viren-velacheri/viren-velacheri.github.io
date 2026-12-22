@@ -49,19 +49,11 @@
 .editor-preview-content p { white-space: pre-wrap; }
 .editor-preview-content p + p { margin-top: 1.25rem; }
 .editor-preview-content [data-preview-body] { margin-top: 1.5rem; }
-.editor-inbox { padding-bottom: 0; }
-.editor-messages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.75rem; margin-top: 1.5rem; }
-.editor-message { padding: 1.75rem; border: 1px solid var(--rule); border-radius: .875rem; min-width: 0; overflow-wrap: anywhere; }
-.editor-message h3 { font: 300 1.75rem/1.15 var(--serif); letter-spacing: -.025em; }
-.editor-message-meta { color: var(--muted); font-size: .875rem; margin-top: 1rem; }
-.editor-message-body { white-space: pre-wrap; margin-top: 1.5rem; }
-.editor-message-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; margin-top: 1.5rem; }
-.editor-delete-message { min-height: 44px; padding: .625rem .5rem; border: 0; background: transparent; color: var(--muted); font: 400 .875rem/1.5 var(--sans); text-decoration: underline; }
+.editor-preview-tags { color: var(--muted); font: 400 .875rem/1.6 var(--sans); }
 @media (max-width: 800px) {
  .editor-writing-layout { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
  .editor-note-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .375rem; }
  .editor-note-list li { padding: 0; }
- .editor-messages { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 560px) {
  .editor-header, .editor-main { width: calc(100% - 40px); }
@@ -72,6 +64,5 @@
  .editor-intro h1 { font-size: 2.75rem; }
  .editor-section { padding-block: 2.5rem; margin-top: 2rem; }
  .editor-note-list { grid-template-columns: minmax(0, 1fr); }
- .editor-message { padding: 1.25rem; }
  .editor-gate, .editor-notice { padding: 1.5rem; }
 }

@@ -277,6 +277,7 @@
     elapsed = 0;
     instances.forEach(instance => render(instance));
     sync();
+    document.dispatchEvent(new CustomEvent('portfolio:motionchange', { detail: { paused: isPaused() } }));
   }
 
   const intersection = typeof IntersectionObserver === 'function'
@@ -333,6 +334,7 @@
     elapsed = 0;
     instances.forEach(instance => render(instance));
     sync();
+    document.dispatchEvent(new CustomEvent('portfolio:motionchange', { detail: { paused: isPaused() } }));
   };
   if (reduceMotion.addEventListener) listen(reduceMotion, 'change', reducedChanged);
   else if (reduceMotion.addListener) {

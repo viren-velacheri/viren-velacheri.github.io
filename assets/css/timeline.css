@@ -1,0 +1,66 @@
+/* The timeline uses the existing portfolio entries as its source. */
+.home-page .career-explorer { margin-bottom: 2.75rem; }
+.home-page .career-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.25rem 2rem; margin-bottom: 2rem; }
+.home-page .career-intro { margin: 0; max-width: 33rem; color: var(--secondary); font: 400 1rem/1.65 var(--sans); }
+.home-page .career-view-controls, .home-page .career-filters { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.home-page .career-view-controls { padding: .25rem; border: 1px solid var(--rule); border-radius: 999px; }
+.home-page .career-control, .home-page .career-filter, .home-page .career-more { min-height: 44px; max-width: 100%; cursor: pointer; font: 400 .875rem/1.5 var(--sans); }
+.home-page .career-control { padding: .625rem 1.125rem; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--secondary); }
+.home-page .career-control[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+.home-page .career-filters { margin-bottom: 1rem; }
+.home-page .career-filter { padding: .5rem 1rem; border: 1px solid var(--rule); border-radius: 999px; background: transparent; color: var(--secondary); }
+.home-page .career-filter[aria-pressed='true'] { border-color: var(--accent); background: var(--surface); color: var(--ink); }
+.home-page .career-result-count { margin: 0 0 2.25rem; color: var(--muted); font: 400 .875rem/1.6 var(--sans); }
+.home-page .career-timeline { list-style: none; margin: 0; padding: 0 0 0 1rem; }
+.home-page .career-milestone { position: relative; margin: 0; padding: 0 0 0 1.75rem; border-left: 1px solid var(--rule); }
+.home-page .career-milestone::before { content: ''; position: absolute; left: 0; top: 2.2rem; width: .75rem; border-top: 1px solid var(--link-rule); }
+.home-page .career-milestone-detail { margin: 0; border: 0; border-bottom: 1px solid var(--rule); }
+.home-page .career-milestone-summary { display: grid; grid-template-columns: minmax(135px, .5fr) minmax(0, 2fr) 28px; align-items: start; gap: 1.5rem; min-height: 88px; padding: 1.65rem 0; list-style: none; cursor: pointer; }
+.home-page .career-milestone-summary::-webkit-details-marker { display: none; }
+.home-page .career-date { padding-top: .35rem; color: var(--muted); font: 400 .875rem/1.6 var(--sans); }
+.home-page .career-identity { display: flex; align-items: start; gap: 1.125rem; min-width: 0; }
+.home-page .career-logo { flex: 0 0 40px; width: 40px; height: 40px; padding: 2px; background: var(--logo-mat, transparent); object-fit: contain; }
+.home-page .career-heading { display: block; min-width: 0; }
+.home-page .career-role { display: block; font: 300 1.875rem/1.15 var(--serif); color: var(--ink); letter-spacing: -.025em; overflow-wrap: anywhere; }
+.home-page .career-affiliation { display: block; max-width: 46rem; margin-top: .625rem; color: var(--secondary); font: 400 .875rem/1.6 var(--sans); overflow-wrap: anywhere; }
+.home-page .career-focus-label { display: block; margin-top: .625rem; color: var(--muted); font: 400 .875rem/1.6 var(--sans); }
+.home-page .career-expand { align-self: start; justify-self: end; color: var(--accent); font: 300 1.5rem/1.5 var(--sans); }
+.home-page .career-milestone-body { padding: 0 2.75rem 2rem max(170px, calc((100% - 3rem - 28px) / 5 + 1.5rem)); }
+.home-page .career-description { max-width: 47rem; margin: 0; color: var(--secondary); font: 400 1rem/1.7 var(--sans); overflow-wrap: anywhere; }
+.home-page .career-description + .career-description { margin-top: 1rem; }
+.home-page .career-tools { max-width: 47rem; margin: 1.25rem 0 0; color: var(--muted); font: 400 .875rem/1.65 var(--sans); overflow-wrap: anywhere; }
+.home-page .career-organization-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 1rem; color: var(--ink); font: 400 .875rem/1.5 var(--sans); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; }
+.home-page .career-more { margin-top: 2rem; padding: .625rem 1.25rem; border: 1px solid var(--link-rule); border-radius: 999px; background: transparent; color: var(--ink); }
+.home-page .career-explorer :is(button, summary, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+@media (hover: hover) and (pointer: fine) {
+  .home-page .career-control:not([aria-pressed='true']):hover, .home-page .career-filter:not([aria-pressed='true']):hover, .home-page .career-more:hover { background: var(--surface); color: var(--ink); }
+  .home-page .career-milestone-summary:hover .career-role { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15em; }
+}
+@media (max-width: 1000px) {
+  .home-page .career-milestone-summary { grid-template-columns: 125px minmax(0, 1fr) 24px; gap: 1.25rem; }
+  .home-page .career-milestone-body { padding-left: 145px; }
+}
+@media (max-width: 700px) {
+  .home-page .career-explorer { margin-bottom: 2rem; }
+  .home-page .career-toolbar { display: block; }
+  .home-page .career-view-controls { width: fit-content; max-width: 100%; margin-top: 1.25rem; }
+  .home-page .career-control { padding-inline: .875rem; }
+  .home-page .career-result-count { margin-bottom: 1.5rem; }
+  .home-page .career-timeline { padding-left: .25rem; }
+  .home-page .career-milestone { padding-left: 1.25rem; }
+  .home-page .career-milestone::before { top: 1.85rem; width: .5rem; }
+  .home-page .career-milestone-summary { grid-template-columns: minmax(0, 1fr) 24px; gap: .875rem; padding-block: 1.5rem; }
+  .home-page .career-date { grid-column: 1; grid-row: 1; padding: 0; }
+  .home-page .career-identity { grid-column: 1; grid-row: 2; gap: .875rem; }
+  .home-page .career-expand { grid-column: 2; grid-row: 1 / span 2; }
+  .home-page .career-role { font-size: 1.75rem; }
+  .home-page .career-logo { flex-basis: 32px; width: 32px; height: 32px; }
+  .home-page .career-milestone-body { padding: 0 1rem 1.75rem 0; }
+}
+@media (max-width: 380px) {
+  .home-page .career-control { padding-inline: .625rem; }
+  .home-page .career-view-controls { gap: .25rem; }
+  .home-page .career-milestone { padding-left: 1rem; }
+  .home-page .career-identity { gap: .625rem; }
+  .home-page .career-role { font-size: 1.625rem; }
+}

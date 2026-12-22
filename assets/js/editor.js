@@ -14,13 +14,9 @@
   const postListStatus = document.querySelector('[data-post-list-status]');
   const noteStatus = document.querySelector('[data-note-status]');
   const viewNote = document.querySelector('[data-view-note]');
-  const inboxStatus = document.querySelector('[data-inbox-status]');
-  const messageList = document.querySelector('[data-message-list]');
-  const refreshInbox = document.querySelector('[data-refresh-inbox]');
   if (!access || !gate || !workspace || !form || !fields) return;
 
   let posts = [];
-  let messages = [];
   let currentId = null;
   let currentStatus = 'draft';
   let busy = false;
@@ -73,6 +69,7 @@
   function preview() {
     document.querySelector('[data-preview-title]').textContent = control('title').value.trim() || 'Untitled note';
     document.querySelector('[data-preview-excerpt]').textContent = control('excerpt').value.trim();
+    document.querySelector('[data-preview-tags]').textContent = control('tags').value.split(',').map((tag) => tag.trim()).filter(Boolean).join(' · ');
     const content = document.querySelector('[data-preview-body]');
     content.replaceChildren(...control('body').value.split(/\n\s*\n/).filter((paragraph) => paragraph.trim())
       .map((paragraph) => node('p', '', paragraph.trim())));
@@ -99,6 +96,8 @@
     currentId = post?.id || null;
     currentStatus = post?.status || 'draft';
     ['title', 'slug', 'excerpt', 'body'].forEach((name) => { control(name).value = typeof post?.[name] === 'string' ? post[name] : ''; });
+    control('tags').value = Array.isArray(post?.tags) ? post.tags.filter((tag) => typeof tag === 'string').join(', ') : '';
+    control('tags').setCustomValidity('');
     dirty = false;
     slugEdited = Boolean(currentId);
     feedback(noteStatus, currentId ? `Editing ${currentStatus === 'published' ? 'a published note' : 'a draft'}.` : 'Your new note is ready to write.');
@@ -118,6 +117,7 @@
   }
   form.addEventListener('input', (event) => {
     dirty = true;
+    if (event.target === control('tags')) control('tags').setCustomValidity('');
     if (event.target === control('slug')) slugEdited = true;
     if (event.target === control('title') && !currentId && !slugEdited) control('slug').value = makeSlug(control('title').value);
     preview();
@@ -133,6 +133,14 @@
     const status = event.submitter?.dataset.saveStatus;
     if (!['draft', 'published'].includes(status)) return;
     const payload = Object.fromEntries(['title', 'slug', 'excerpt', 'body'].map((name) => [name, control(name).value.trim()]));
+    const topics = control('tags').value.split(',').map((tag) => tag.trim()).filter(Boolean);
+    const seen = new Set();
+    payload.tags = topics.filter((tag) => { const key = tag.toLocaleLowerCase(); if (seen.has(key)) return false; seen.add(key); return true; });
+    if (payload.tags.length > 8 || payload.tags.some((tag) => tag.length > 30 || /[\r\n\u0000]/.test(tag))) {
+      control('tags').setCustomValidity('Use up to 8 tags, with no more than 30 characters each.');
+      control('tags').reportValidity();
+      return;
+    }
     payload.status = status;
     setBusy(true);
     feedback(noteStatus, status === 'published' ? 'Publishing your note…' : 'Saving your draft…');
@@ -153,51 +161,6 @@
     event.preventDefault();
     event.returnValue = '';
   });
-  function renderMessages() {
-    messageList.replaceChildren();
-    messages.forEach((message) => {
-      const card = node('section', 'editor-message');
-      card.append(node('h3', '', message.subject || 'A message from your website'));
-      const meta = node('p', 'editor-message-meta');
-      meta.textContent = `${message.name || 'Website visitor'}${message.email ? ` · ${message.email}` : ''}${dateText(message.created_at) ? ` · ${dateText(message.created_at)}` : ''}`;
-      card.append(meta, node('p', 'editor-message-body', message.message || ''));
-      const actions = node('div', 'editor-message-actions');
-      if (typeof message.email === 'string' && /^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(message.email)) {
-        const reply = node('a', 'editor-button editor-button-secondary', 'Reply by email');
-        const subject = `Re: ${String(message.subject || 'Your message').replace(/[\r\n]/g, ' ')}`;
-        reply.href = `mailto:${encodeURIComponent(message.email)}?subject=${encodeURIComponent(subject)}`;
-        actions.append(reply);
-      }
-      const remove = node('button', 'editor-delete-message', 'Delete message');
-      remove.type = 'button';
-      remove.addEventListener('click', async () => {
-        if (!window.confirm('Delete this message from your website inbox? This cannot be undone.')) return;
-        remove.disabled = true;
-        try {
-          await api(`/api/admin/messages/${encodeURIComponent(message.id)}`, { method: 'DELETE' });
-          messages = messages.filter((item) => item.id !== message.id);
-          renderMessages();
-          feedback(inboxStatus, messages.length ? `${messages.length} ${messages.length === 1 ? 'message' : 'messages'}. Message deleted.` : 'Message deleted. Your inbox is empty.');
-        } catch (error) { feedback(inboxStatus, error.message || 'The message could not be deleted. Please retry.', true); remove.disabled = false; }
-      });
-      actions.append(remove);
-      card.append(actions);
-      messageList.append(card);
-    });
-    feedback(inboxStatus, messages.length ? `${messages.length} ${messages.length === 1 ? 'message' : 'messages'}` : 'No messages yet.');
-  }
-  async function loadInbox() {
-    refreshInbox.disabled = true;
-    feedback(inboxStatus, 'Loading messages…');
-    try {
-      const data = await api('/api/admin/messages');
-      if (!Array.isArray(data.messages)) throw new Error('Messages could not be loaded. Please retry.');
-      messages = data.messages.filter((message) => message && typeof message.id === 'string');
-      renderMessages();
-    } catch (error) { feedback(inboxStatus, error.message || 'Messages could not be loaded. Please retry.', true); }
-    finally { refreshInbox.disabled = false; }
-  }
-  refreshInbox.addEventListener('click', loadInbox);
   async function initialize() {
     try {
       const session = await api('/api/session');
@@ -216,7 +179,7 @@
         posts = data.posts.filter((post) => post && typeof post.id === 'string');
         renderPosts();
       }).catch((error) => { feedback(postListStatus, error.message || 'Notes could not be loaded. Please reload to retry.', true); });
-      await Promise.all([postTask, loadInbox()]);
+      await postTask;
     } catch (error) {
       feedback(access, error.message || 'Access could not be checked. Please reload to retry.', true);
       gate.hidden = false;
