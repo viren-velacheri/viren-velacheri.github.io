@@ -173,6 +173,10 @@ function validateContact(body) {
 async function sendContactEmail(contact) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
+  let stage = 'request';
+  let providerStatus = null;
+  let providerType = null;
+  let providerAccepted = null;
   try {
     const response = await fetch(`https://formsubmit.co/ajax/${CONTACT_RECIPIENT}`, {
       method: 'POST',
@@ -185,10 +189,18 @@ async function sendContactEmail(contact) {
       signal: controller.signal,
       redirect: 'error'
     });
+    providerStatus = response.status;
+    providerType = response.headers.get('Content-Type');
+    stage = 'http-response';
     if (!response.ok) throw new Error('Email service rejected the request.');
+    stage = 'json-response';
     const result = await response.json();
+    stage = 'acceptance';
+    providerAccepted = result?.success === true || result?.success === 'true';
     if (result?.success !== true && result?.success !== 'true') throw new Error('Email service did not confirm acceptance.');
-  } catch (_) {
+  } catch (error) {
+    // Only transport metadata is logged; names, addresses, and message text are excluded.
+    console.error('contact_delivery_unavailable', JSON.stringify({ stage, providerStatus, providerType, providerAccepted, errorType: error?.name || 'Error' }));
     throw new ApiError(502, 'Email delivery is unavailable right now. Please try again or use the email link below.');
   } finally { clearTimeout(timeout); }
 }
